@@ -51,7 +51,7 @@ public class App {
         ConcertZipService zipServ = new ConcertZipService(searchService);
         ConcertZipController zipCont = new ConcertZipController(zipServ);
 
-        ConcertHistoryService historyService = new ConcertHistoryService(repoH);
+        ConcertHistoryService historyService = new ConcertHistoryService(repoH, repoC);
         ConcertHistoryController historyController = new ConcertHistoryController(historyService);
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
