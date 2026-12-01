@@ -38,7 +38,7 @@ public class App {
 
         // Persistence -> Business logic -> Controller (dependencies point down)
         ConcertRepository repoC = new SqliteConcertRepository(DB_URL_CONCERT);
-        ConcertRepository repoH = new SqliteConcertRepository(DB_URL_HISTORY);
+        HistoryRepository repoH = new SqliteHistoryRepository(DB_URL_HISTORY);
 
         ConcertSearchService searchService = new ConcertSearchService(repoC);
         ConcertSearchController searchController = new ConcertSearchController(searchService);
