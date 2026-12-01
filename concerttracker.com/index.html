@@ -19,7 +19,7 @@ Quick View and cards display the same server results.
         <p>&#9835; Concert Tracker</p>
       </div>
       <h3>Past Chats / Events</h3>
-      <ul class="pastlist">
+      <ul class="pastlist" id="history">
         <li><a href="#" data-search="drake">Drake tickets</a></li>
         <li><a href="#" data-search="harry styles">Harry Styles</a></li>
         <li><a href="#" data-search="jazz">Jazz concerts</a></li>
@@ -289,6 +289,42 @@ Quick View and cards display the same server results.
       <input type="text" placeholder="Assistant coming soon" disabled>
     </aside>
 
+    <!-- History Code -->
+    <script>
+      const history = document.getElementById("history");
+      const url = "/api/concerts/history";
+
+      async function addHistEntry(id){
+        const reponse = await fetch(url, {
+          method: "POST",
+          body: id
+        })
+
+        if (response.ok){
+          getHistory();
+        }
+      }
+
+      async function getHistory(){
+        const reponse = await fetch(url, {
+          method: "POST",
+          body: "$READ$"
+        });
+
+        if (response.ok){
+          let list = await response.json().msg;
+          history.innerHTML = "";
+          for (const name of list) {
+            history.innerHTML += `
+              <li><a href="#" data-search="${name}">${name}</a></li>`;
+          }
+        }
+      }
+
+      // Fills the history on page load
+      getHistory();
+    </script>
+
     <!-- Teammate's Quick View toggle -->
     <script>
       function quickView() {
@@ -447,6 +483,10 @@ Quick View and cards display the same server results.
         const card = event.target.closest("li[data-id]");
         if (card && !event.target.closest("a")) {
           onCardClick(card.dataset.id);
+        }
+        // Any click adjusts history
+        if (card){
+          addHistEntry(card.dataset.id)
         }
       });
 

@@ -27,40 +27,48 @@ import concerttracker.service.ConcertZipService;
 
 /** Starts the Concert Tracker server and connects the three layers. */
 public class App {
-    private static final String DB_URL = "jdbc:sqlite:concerts.db";
+    private static final String DB_URL_CONCERT = "jdbc:sqlite:concerts.db";
+    private static final String DB_URL_HISTORY = "jdbc:sqlite:history.db";
     private static final int PORT = 7070;
 
     /** Entry point: set up the database, wire the layers, and start the server. */
     public static void main(String[] args) throws Exception {
-        setUpDatabase();
+        setUpDatabase("/schema.sql", DB_URL_CONCERT);
+        setUpDatabase("/history.sql", DB_URL_HISTORY);
 
         // Persistence -> Business logic -> Controller (dependencies point down)
-        ConcertRepository repo = new SqliteConcertRepository(DB_URL);
-        ConcertSearchService searchService = new ConcertSearchService(repo);
+        ConcertRepository repoC = new SqliteConcertRepository(DB_URL_CONCERT);
+        ConcertRepository repoH = new SqliteConcertRepository(DB_URL_HISTORY);
+
+        ConcertSearchService searchService = new ConcertSearchService(repoC);
         ConcertSearchController searchController = new ConcertSearchController(searchService);
-        ConcertDetailsService detailsService = new ConcertDetailsService(repo);
+        ConcertDetailsService detailsService = new ConcertDetailsService(repoC);
         ConcertDetailsController detailsController = new ConcertDetailsController(detailsService);
 
-        ConcertPriceSortService sortService = new ConcertPriceSortService(repo);
+        ConcertPriceSortService sortService = new ConcertPriceSortService(repoC);
         ConcertPriceSortController sortController = new ConcertPriceSortController(searchService, sortService);
 
         ConcertZipService zipServ = new ConcertZipService(searchService);
         ConcertZipController zipCont = new ConcertZipController(zipServ);
+
+        ConcertHistoryService historyService = new ConcertHistoryService(repoH);
+        ConcertHistoryController historyController = new ConcertHistoryController(historyService);
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         server.createContext("/api/concerts/search", searchController::handleSearch);
         server.createContext("/api/concerts/details", detailsController::handleDetails);
         server.createContext("/api/concerts/sort", sortController::handleSort);
         server.createContext("/api/concerts/zip",zipCont::handleZip);
+        server.createContext("/api/concerts/history", historyController::handleHistory);
         server.createContext("/", App::serveWebsiteFile);
         server.start();
         System.out.println("Concert Tracker running at http://localhost:" + PORT);
     }
 
     /** Creates the concerts table and sample data by running schema.sql. */
-    private static void setUpDatabase() throws IOException, SQLException {
-        try (InputStream in = App.class.getResourceAsStream("/schema.sql");
-             Connection conn = DriverManager.getConnection(DB_URL);
+    private static void setUpDatabase(String filename, String url) throws IOException, SQLException {
+        try (InputStream in = App.class.getResourceAsStream(filename);
+             Connection conn = DriverManager.getConnection(url);
              Statement stmt = conn.createStatement()) {
             String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             for (String command : sql.split(";")) {
