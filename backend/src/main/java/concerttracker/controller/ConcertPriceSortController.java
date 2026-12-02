@@ -11,18 +11,21 @@ import com.sun.net.httpserver.HttpExchange;
 import concerttracker.model.Concert;
 import concerttracker.service.ConcertPriceSortService;
 import concerttracker.service.ConcertSearchService;
+import concerttracker.service.ConcertZipService;
 
 /** Receives price sorting requests and returns the sorted search results as JSON. */
 public class ConcertPriceSortController {
     private final ConcertSearchService searchService;
     private final ConcertPriceSortService sortService;
+    private final ConcertZipService zipService;
 
     public ConcertPriceSortController(ConcertSearchService searchService, ConcertPriceSortService sortService) {
         this.searchService = searchService;
         this.sortService = sortService;
+        this.zipService = new ConcertZipService(searchService);
     }
 
-    /** GET /api/concerts/sort?order=asc|desc&q=... */
+    /** GET /api/concerts/sort?order=date|asc|desc&q=...&zip=... */
     public void handleSort(HttpExchange exchange) throws IOException {
         if (!exchange.getRequestMethod().equals("GET")) {
             exchange.getResponseHeaders().set("Allow", "GET");
@@ -32,9 +35,11 @@ public class ConcertPriceSortController {
 
         String order;
         String query;
+        String zip;
         try {
             order = readQueryParam(exchange, "order");
             query = readQueryParam(exchange, "q");
+            zip = readQueryParam(exchange, "zip");
         } catch (IllegalArgumentException e) {
             sendJson(exchange, 400, "{\"error\":\"Invalid query encoding\"}");
             return;
@@ -42,16 +47,27 @@ public class ConcertPriceSortController {
         if (order == null) {
             order = "asc";
         }
-        if (!order.equals("asc") && !order.equals("desc")) {
-            sendJson(exchange, 400, "{\"error\":\"Order must be asc or desc\"}");
+        if (!order.equals("date") && !order.equals("asc") && !order.equals("desc")) {
+            sendJson(exchange, 400, "{\"error\":\"Order must be date, asc or desc\"}");
             return;
         }
 
-        // Keep Eilaf's search rules, including upcoming dates and missing-price labels.
+        if (zip != null) {
+            zip = zip.trim();
+        }
+        if (zip != null && !zip.isEmpty() && !zipService.isValidZip(zip)) {
+            sendJson(exchange, 400, "{\"error\":\"ZIP code must be 5 digits\"}");
+            return;
+        }
+
+        // Search first, then filter by ZIP, then sort the same list.
         List<Concert> concerts = searchService.search(query);
+        if (zip != null && !zip.isEmpty()) {
+            concerts = zipService.filterNearZip(concerts, zip);
+        }
         if (order.equals("asc")) {
             concerts = sortService.sortByPriceAscending(concerts);
-        } else {
+        } else if (order.equals("desc")) {
             concerts = sortService.sortByPriceDescending(concerts);
         }
         sendJson(exchange, 200, toJson(concerts));

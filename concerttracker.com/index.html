@@ -44,10 +44,12 @@ Quick View and cards display the same server results.
       <!-- Zipcode + Quick View toggle (teammate's form) -->
       <form class="zipform" id="zipForm">
         <label for="zipInput">Zipcode:</label>
-        <input type="text" id="zipInput" maxLength="5">
+        <input type="text" id="zipInput" maxLength="5" inputmode="numeric" aria-describedby="zipHelp">
         <input type="submit" value="Find Nearby">
         <input type = "button" value="Quick View" onclick="quickView()">
       </form>
+
+      <p id="zipHelp">Nearby matches the first 3 ZIP digits. Clear ZIP and click Find Nearby to show all areas.</p>
 
       <div class="zipform">
         <label for="priceSort">Sort by:</label>
@@ -310,6 +312,7 @@ Quick View and cards display the same server results.
 
       const searchInput = document.getElementById("searchInput");
       const priceSort = document.getElementById("priceSort");
+      const zipInput = document.getElementById("zipInput");
       let latestRequest = 0;
 
       priceSort.addEventListener("change", function () {
@@ -342,14 +345,15 @@ Quick View and cards display the same server results.
       async function onSearch(query) {
         const request = ++latestRequest;
         const order = priceSort.value;
-        let url = "/api/concerts/search?q=" + encodeURIComponent(query);
-        if (order !== "date") {
-          url = "/api/concerts/sort?order=" + order + "&q=" + encodeURIComponent(query);
-        }
+        const zip = zipInput.value.trim();
+        // Every request uses all three controls.
+        const url = "/api/concerts/sort?order=" + encodeURIComponent(order)
+          + "&q=" + encodeURIComponent(query) + "&zip=" + encodeURIComponent(zip);
         try {
           const response = await fetch(url);
           if (!response.ok) {
-            throw new Error("Request failed");
+            const data = await response.json();
+            throw new Error(data.error || "Can't load concerts. Please try again.");
           }
           const concerts = await response.json();
           if (request === latestRequest) {
@@ -358,7 +362,7 @@ Quick View and cards display the same server results.
         } catch (error) {
           if (request === latestRequest) {
             renderResults([]);
-            showMessage("Can't load concerts. Check the server and try again.");
+            showMessage(error.message || "Can't load concerts. Please try again.");
           }
         }
       }
@@ -410,27 +414,11 @@ Quick View and cards display the same server results.
             </li>`;
         }
       }
-      // ZIP search: the server checks the ZIP and picks the concerts (ConcertZipService).
-      document.getElementById("zipForm").addEventListener("submit", async function (event) {
+      // ZIP uses the same request as text search and sorting.
+      document.getElementById("zipForm").addEventListener("submit", function (event) {
         event.preventDefault();
-        const zip = document.getElementById("zipInput").value.trim();
-        if (zip === "") {
-          onSearch(searchInput.value);  // empty box = normal search
-          return;
-        }
-        try {
-          const response = await fetch("/api/concerts/zip?zip=" + encodeURIComponent(zip));
-          const data = await response.json();
-          if (response.ok) {
-            renderResults(data);
-          } else {
-            renderResults([]);
-            showMessage(data.error);
-          }
-        } catch (error) {
-          renderResults([]);
-          showMessage("Can't load concerts. Check the server and try again.");
-        }
+        clearTimeout(typingTimer);
+        onSearch(searchInput.value);
       });
       // Replace the static examples with database results when the page opens.
       onSearch("");
