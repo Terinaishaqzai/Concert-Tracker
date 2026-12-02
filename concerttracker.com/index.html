@@ -477,7 +477,8 @@ Quick View and cards display the same server results.
             <tr><th>Price</th><td>${d.priceLabel}</td></tr>
             <tr><th>Seat Rating</th><td>${d.seatRating}</td></tr>
           </table>
-          ${ended ? "" : `<a class="buy" href="${d.ticketUrl}" target="_blank">+ Buy Tickets</a>`}`;
+          ${ended ? "" : `<a class="buy" href="${d.ticketUrl}" target="_blank">+ Buy Tickets</a>`}
+          <button class="ask-ai" onclick="openAiPopup(${d.id})">&#10024; Ask AI</button>`;
         detailsPanel.style.display = "block";
         detailsPanel.scrollIntoView({ behavior: "smooth" });
       }
@@ -493,6 +494,52 @@ Quick View and cards display the same server results.
       // Hides the details panel
       function closeDetails() {
         detailsPanel.style.display = "none";
+      }
+    </script>
+    <!-- Ask AI (UI layer only): three fixed questions; the server builds the prompt from the concert data. -->
+    <div id="aiPopup" class="ai-overlay" style="display:none">
+      <div class="ai-box">
+        <button class="close" onclick="closeAiPopup()">&times;</button>
+        <h2>Ask AI</h2>
+        <div class="ai-questions">
+          <button onclick="askAi('why-like', this)">Why would I like these concerts?</button>
+          <button onclick="askAi('best-value', this)">Which of these concerts is the best value?</button>
+          <button onclick="askAi('plan-ahead', this)">How soon is this concert and should I plan ahead?</button>
+        </div>
+        <p id="aiQuestion" class="ai-question"></p>
+        <p id="aiAnswer" class="ai-answer"></p>
+      </div>
+    </div>
+    <script>
+      let aiConcertId = null;
+
+      // Opens the pop-up for the concert whose details are showing
+      function openAiPopup(id) {
+        aiConcertId = id;
+        document.getElementById("aiQuestion").textContent = "";
+        document.getElementById("aiAnswer").textContent = "Pick a question above.";
+        document.getElementById("aiPopup").style.display = "flex";
+      }
+
+      function closeAiPopup() {
+        document.getElementById("aiPopup").style.display = "none";
+      }
+
+      // Sends one of the three question ids to the server and shows the question and answer as text
+      async function askAi(questionId, button) {
+        const question = document.getElementById("aiQuestion");
+        const answer = document.getElementById("aiAnswer");
+        question.textContent = button.textContent;
+        answer.textContent = "Thinking...";
+        try {
+          const response = await fetch(
+            "/api/concerts/ai?id=" + encodeURIComponent(aiConcertId) + "&q=" + encodeURIComponent(questionId),
+            { method: "POST" });
+          const result = await response.json();
+          answer.textContent = result.error ? result.error : result.answer;
+        } catch (e) {
+          answer.textContent = "Can't reach the server. Start it and open http://localhost:7070";
+        }
       }
     </script>
   </body>
