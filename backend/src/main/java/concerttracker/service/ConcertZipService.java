@@ -23,10 +23,18 @@ public class ConcertZipService {
      * (the same area), soonest first. Assumes isValidZip(zip) is true.
      */
     public List<Concert> findNearZip(String zip) {
+        return filterNearZip(searchService.search(""), zip);
+    }
+
+    /** Filters an existing list, so search and sort can keep the same results. */
+    public List<Concert> filterNearZip(List<Concert> concerts, String zip) {
+        if (!isValidZip(zip)) {
+            throw new IllegalArgumentException("ZIP code must be 5 digits");
+        }
         String area = zip.trim().substring(0, 3);
         List<Concert> results = new ArrayList<>();
-        // Reuse search rules: upcoming only, soonest first, "Price unavailable" labels
-        for (Concert c : searchService.search("")) {
+        // Keep the old ZIP rule: match the first three digits.
+        for (Concert c : concerts) {
             if (c.getZipCode() != null && c.getZipCode().startsWith(area)) {
                 results.add(c);
             }
