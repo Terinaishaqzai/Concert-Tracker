@@ -1,0 +1,124 @@
+@startuml
+title Ask AI - Detailed Class Diagram
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+hide circle
+skinparam packageStyle rectangle
+allowmixing
+
+package "UI" {
+  class AskAiPopup {
+    + openAiPopup(id: int): void
+    + askAi(questionId: String, button: Element): void
+    + closeAiPopup(): void
+  }
+}
+
+package "Business Logic" {
+  class ConcertAiController {
+    - service: ConcertAiService
+    + handleAsk(exchange: HttpExchange): void
+    - send(exchange: HttpExchange, status: int, json: String): void
+    - quote(text: String): String
+  }
+
+  class ConcertAiService {
+    + {static} QUESTIONS: Map<String, String>
+    - concerts: ConcertRepository
+    - client: AiClient
+    - history: AiHistoryRepository
+    + questionText(questionId: String): String
+    + ask(concertId: int, questionId: String): String
+    ~ relatedTo(concert: Concert): List<Concert>
+    ~ buildPrompt(concert: Concert, related: List<Concert>, question: String): String
+    - describe(c: Concert): String
+    - daysAway(c: Concert): String
+  }
+
+  interface AiClient {
+    + ask(prompt: String): String
+  }
+
+  class PatriotAiClient {
+    - url: String
+    - apiKey: String
+    - model: String
+    - authHeader: String
+    + ask(prompt: String): String
+    ~ buildBody(prompt: String): String
+    ~ readAnswer(json: String): String
+    - unescape(text: String): String
+    - isHex(text: String): boolean
+    - escape(text: String): String
+  }
+
+  class StubAiClient {
+    + ask(prompt: String): String
+  }
+
+  class AiUnavailableException {
+    + AiUnavailableException(message: String)
+  }
+
+  class ConcertNotFoundException {
+    + ConcertNotFoundException(id: int)
+  }
+
+  class AiHistoryEntry {
+    - concertId: int
+    - question: String
+    - answer: String
+  }
+
+  class Concert {
+    - id: int
+    - name: String
+    - genre: String
+    - venue: String
+    - city: String
+    - zipCode: String
+    - date: LocalDate
+    - priceRange: String
+    - seatRating: String
+  }
+}
+
+package "Persistence" {
+  interface ConcertRepository {
+    + findAll(): List<Concert>
+    + findById(id: int): Optional<Concert>
+  }
+
+  interface AiHistoryRepository {
+    + save(entry: AiHistoryEntry): void
+    + findByConcert(concertId: int): List<AiHistoryEntry>
+  }
+
+  class SqliteAiHistoryRepository {
+    - dbUrl: String
+    + save(entry: AiHistoryEntry): void
+    + findByConcert(concertId: int): List<AiHistoryEntry>
+  }
+
+  database "concerts.db\n(ai_history table)" as DB
+}
+
+cloud "Patriot AI API\n(gpt-4o)" as API
+
+AskAiPopup ..> ConcertAiController : POST /api/concerts/ai?id=&q=
+ConcertAiController --> ConcertAiService
+ConcertAiService --> ConcertRepository
+ConcertAiService --> AiClient
+ConcertAiService --> AiHistoryRepository
+AiClient <|.. PatriotAiClient
+AiClient <|.. StubAiClient
+AiHistoryRepository <|.. SqliteAiHistoryRepository
+SqliteAiHistoryRepository ..> DB
+PatriotAiClient ..> API : HTTPS request
+ConcertAiService ..> AiHistoryEntry
+ConcertAiService ..> Concert
+AiClient ..> AiUnavailableException : throws
+ConcertAiService ..> ConcertNotFoundException : throws
+@enduml
