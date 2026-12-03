@@ -68,7 +68,7 @@ public class App {
         ConcertHistoryController historyController = new ConcertHistoryController(historyService);
         // Ask AI: uses Patriot AI when PATRIOT_AI_URL and PATRIOT_AI_KEY are set, otherwise a demo stub
         AiHistoryRepository aiHistory = new SqliteAiHistoryRepository(DB_URL_CONCERT);
-        ConcertAiService aiService = new ConcertAiService(repo, createAiClient(), aiHistory);
+        ConcertAiService aiService = new ConcertAiService(repoH, createAiClient(), aiHistory);
         ConcertAiController aiController = new ConcertAiController(aiService);
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
