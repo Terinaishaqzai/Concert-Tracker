@@ -27,31 +27,40 @@ public class ConcertHistoryController {
             sendJson(exchange, 405, toJson("\"Use POST\"", true));
             return;
         }
+
+        String msg;
+        try {
+            Scanner in = new Scanner(exchange.getRequestBody());
+            msg = in.nextLine().strip();
+            in.close();
+        } catch (Exception e){
+            sendJson(exchange, 400, toJson("\"Missing or Empty Request\"", true));
+            return;
+        }
         
-        Scanner in = new Scanner(exchange.getRequestBody());
-        String msg = in.nextLine().strip();
-        in.close();
-        
-        /* Gets History */
-        if(msg.equals("$READ$")){
-            List<ConcertHistory> concerts = service.getHistory();
-            String resp = "[";
-            for(ConcertHistory concert : concerts){
-                resp += "\"" + concert.getName() + "\", ";
+        try{
+            /* Gets History */
+            if(msg.equals("$READ$")){
+                List<ConcertHistory> concerts = service.getHistory();
+                String resp = "[";
+                for(ConcertHistory concert : concerts){
+                    resp += "\"" + concert.getName() + "\", ";
+                }
+                resp += "]";
+                resp = resp.replace(", ]", "]");
+                
+                sendJson(exchange, 201, toJson(resp, false));
             }
-            resp += "]";
-            resp = resp.replace(", ]", "]");
-            
-            sendJson(exchange, 201, toJson(resp, false));
+            /* Adds or Updates Entry by id */
+            else{
+                service.changeEntry(Integer.parseInt(msg));
+                sendJson(exchange, 201, toJson("\"Entry Success\"", false));
+            }
+        } catch(NumberFormatException e) {
+            sendJson(exchange, 400, toJson("\"" + "Invalid Request: Request must be either a number or $READ$" + "\"", true));
         }
-        /* Adds Entry by id */
-        else if(msg.length() > 0){
-            service.changeEntry(Integer.parseInt(msg));
-            sendJson(exchange, 201, toJson("\"Entry Success\"", false));
-        }
-        /* Empty entry */
-        else{
-            sendJson(exchange, 400, toJson("\"Empty Request\"", true));
+        catch(Exception e){
+            sendJson(exchange, 400, toJson("\"" + e.getMessage() + "\"", true));
         }
     }
 

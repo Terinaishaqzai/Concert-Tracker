@@ -23,9 +23,9 @@ import concerttracker.controller.ConcertHistoryController;
 
 import concerttracker.persistence.AiHistoryRepository;
 import concerttracker.persistence.ConcertRepository;
+import concerttracker.persistence.HistoryRepository;
 import concerttracker.persistence.SqliteAiHistoryRepository;
 import concerttracker.persistence.SqliteConcertRepository;
-import concerttracker.persistence.HistoryRepository;
 import concerttracker.persistence.SqliteHistoryRepository;
 
 import concerttracker.service.AiClient;
@@ -40,18 +40,16 @@ import concerttracker.service.StubAiClient;
 
 /** Starts the Concert Tracker server and connects the three layers. */
 public class App {
-    private static final String DB_URL_CONCERT = "jdbc:sqlite:concerts.db";
-    private static final String DB_URL_HISTORY = "jdbc:sqlite:history.db";
+    private static final String DB_URL = "jdbc:sqlite:concerts.db";
     private static final int PORT = 7070;
 
     /** Entry point: set up the database, wire the layers, and start the server. */
     public static void main(String[] args) throws Exception {
-        setUpDatabase("/schema.sql", DB_URL_CONCERT);
-        setUpDatabase("/history.sql", DB_URL_HISTORY);
+        setUpDatabase("/schema.sql", DB_URL);
 
         // Persistence -> Business logic -> Controller (dependencies point down)
-        ConcertRepository repoC = new SqliteConcertRepository(DB_URL_CONCERT);
-        HistoryRepository repoH = new SqliteHistoryRepository(DB_URL_HISTORY);
+        ConcertRepository repoC = new SqliteConcertRepository(DB_URL);
+        HistoryRepository repoH = new SqliteHistoryRepository(DB_URL);
 
         ConcertSearchService searchService = new ConcertSearchService(repoC);
         ConcertSearchController searchController = new ConcertSearchController(searchService);
@@ -66,9 +64,10 @@ public class App {
 
         ConcertHistoryService historyService = new ConcertHistoryService(repoH, repoC);
         ConcertHistoryController historyController = new ConcertHistoryController(historyService);
+        
         // Ask AI: uses Patriot AI when PATRIOT_AI_URL and PATRIOT_AI_KEY are set, otherwise a demo stub
-        AiHistoryRepository aiHistory = new SqliteAiHistoryRepository(DB_URL_CONCERT);
-        ConcertAiService aiService = new ConcertAiService(repoC, createAiClient(), aiHistory);
+        AiHistoryRepository repoAI = new SqliteAiHistoryRepository(DB_URL);
+        ConcertAiService aiService = new ConcertAiService(repoC, createAiClient(), repoAI);
         ConcertAiController aiController = new ConcertAiController(aiService);
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
