@@ -1,0 +1,36 @@
+@startuml recommend-sequence-alternate
+' Sequence diagram: invalid id, unknown concert, and no similar concerts
+title Recommend Artists - Invalid ID / Not Found / No Matches
+autonumber
+
+actor User
+participant "DetailsPanel\n(index.html)" as UI
+participant ConcertRecommendationController as Ctrl
+participant ConcertRecommendationService as Svc
+participant "ConcertRepository\n(SqliteConcertRepository)" as Repo
+database "concerts.db" as DB
+
+User -> UI : opens a concert's details
+UI -> Ctrl : GET /api/concerts/recommendations?id=<id>
+activate Ctrl
+Ctrl -> Ctrl : readId(exchange)
+alt id missing or not a number
+  Ctrl --> UI : 400 {"error":"Invalid concert"}
+else valid id
+  Ctrl -> Svc : recommend(id)
+  activate Svc
+  Svc -> Repo : findById(id)
+  Repo --> Svc : Optional<Concert>
+  alt no concert with that id
+    Svc --> Ctrl : throws ConcertNotFoundException
+    Ctrl --> UI : 404 {"error":"Concert not found"}
+  else no other upcoming concerts in that genre
+    Svc --> Ctrl : empty list
+    Ctrl --> UI : 200 OK []
+  end
+  deactivate Svc
+end
+deactivate Ctrl
+UI -> UI : renderRecommendations(result)
+UI --> User : "No other upcoming concerts in this genre yet."
+@enduml

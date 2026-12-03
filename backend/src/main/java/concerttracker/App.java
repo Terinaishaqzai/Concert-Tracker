@@ -16,6 +16,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import concerttracker.controller.ConcertAiController;
 import concerttracker.controller.ConcertDetailsController;
+import concerttracker.controller.ConcertRecommendationController;
 import concerttracker.controller.ConcertPriceSortController;
 import concerttracker.controller.ConcertSearchController;
 import concerttracker.controller.ConcertZipController;
@@ -31,6 +32,7 @@ import concerttracker.persistence.SqliteHistoryRepository;
 import concerttracker.service.AiClient;
 import concerttracker.service.ConcertAiService;
 import concerttracker.service.ConcertDetailsService;
+import concerttracker.service.ConcertRecommendationService;
 import concerttracker.service.ConcertPriceSortService;
 import concerttracker.service.ConcertSearchService;
 import concerttracker.service.ConcertZipService;
@@ -55,6 +57,9 @@ public class App {
         ConcertSearchController searchController = new ConcertSearchController(searchService);
         ConcertDetailsService detailsService = new ConcertDetailsService(repoC);
         ConcertDetailsController detailsController = new ConcertDetailsController(detailsService);
+        ConcertRecommendationService recommendationService = new ConcertRecommendationService(repo);
+        ConcertRecommendationController recommendationController =
+                new ConcertRecommendationController(recommendationService);
 
         ConcertPriceSortService sortService = new ConcertPriceSortService(repoC);
         ConcertPriceSortController sortController = new ConcertPriceSortController(searchService, sortService);
@@ -73,6 +78,7 @@ public class App {
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         server.createContext("/api/concerts/search", searchController::handleSearch);
         server.createContext("/api/concerts/details", detailsController::handleDetails);
+        server.createContext("/api/concerts/recommendations", recommendationController::handleRecommendations);
         server.createContext("/api/concerts/sort", sortController::handleSort);
         server.createContext("/api/concerts/zip",zipCont::handleZip);
         server.createContext("/api/concerts/history", historyController::handleHistory);

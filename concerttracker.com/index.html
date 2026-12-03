@@ -10,6 +10,12 @@ Quick View and cards display the same server results.
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Concert Tracker</title>
     <link rel="stylesheet" href="styles.css">
+    <style>
+      #concertDetails .recommendations { margin-top: 16px; border-top: 2px solid black; padding-top: 8px; }
+      #concertDetails .recommendations ul { list-style: none; padding: 0; margin: 6px 0 0; }
+      #concertDetails .recommendation { padding: 8px 10px; margin-bottom: 6px; border: 2px solid black; cursor: pointer; }
+      #concertDetails .recommendation:hover { background: #f2f2f2; }
+    </style>
   </head>
   <body>
 
@@ -505,7 +511,12 @@ Quick View and cards display the same server results.
             <tr><th>Seat Rating</th><td>${d.seatRating}</td></tr>
           </table>
           ${ended ? "" : `<a class="buy" href="${d.ticketUrl}" target="_blank">+ Buy Tickets</a>`}
-          <button class="ask-ai" onclick="openAiPopup(${d.id})">Ask AI</button>`;
+          <button class="ask-ai" onclick="openAiPopup(${d.id})">Ask AI</button>
+          <div class="recommendations">
+            <h3>You might also like</h3>
+            <ul id="recommendationList"><li>Loading...</li></ul>
+          </div>`;
+        loadRecommendations(d.id);
         detailsPanel.style.display = "block";
         detailsPanel.scrollIntoView({ behavior: "smooth" });
       }
@@ -521,6 +532,36 @@ Quick View and cards display the same server results.
       // Hides the details panel
       function closeDetails() {
         detailsPanel.style.display = "none";
+      }
+    </script>
+
+    <!-- Recommend Artists (UI layer only): asks the server for similar concerts and lists them.
+         The recommendation rules (same genre, upcoming, soonest first, max 3) live in
+         ConcertRecommendationService on the server, not here. -->
+    <script>
+      // Asks the server for concerts similar to the one being viewed
+      function loadRecommendations(id) {
+        fetch("/api/concerts/recommendations?id=" + encodeURIComponent(id))
+          .then(response => response.json())
+          .then(concerts => renderRecommendations(concerts))
+          .catch(() => renderRecommendations([]));
+      }
+
+      // Shows the recommended concerts; clicking one opens its details
+      function renderRecommendations(concerts) {
+        const list = document.getElementById("recommendationList");
+        if (!Array.isArray(concerts) || concerts.length === 0) {
+          list.innerHTML = "<li>No other upcoming concerts in this genre yet.</li>";
+          return;
+        }
+        list.innerHTML = "";
+        for (const c of concerts) {
+          const item = document.createElement("li");
+          item.className = "recommendation";
+          item.textContent = `${c.name} \u00b7 ${c.venue}, ${c.city} \u00b7 ${c.date} \u00b7 ${c.priceRange}`;
+          item.addEventListener("click", () => onCardClick(c.id));
+          list.appendChild(item);
+        }
       }
     </script>
     <!-- Ask AI (UI layer only): three fixed questions; the server builds the prompt from the concert data. -->
