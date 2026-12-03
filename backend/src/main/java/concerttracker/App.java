@@ -18,12 +18,18 @@ import concerttracker.controller.ConcertDetailsController;
 import concerttracker.controller.ConcertPriceSortController;
 import concerttracker.controller.ConcertSearchController;
 import concerttracker.controller.ConcertZipController;
+import concerttracker.controller.ConcertHistoryController;
+
 import concerttracker.persistence.ConcertRepository;
 import concerttracker.persistence.SqliteConcertRepository;
+import concerttracker.persistence.HistoryRepository;
+import concerttracker.persistence.SqliteHistoryRepository;
+
 import concerttracker.service.ConcertDetailsService;
 import concerttracker.service.ConcertPriceSortService;
 import concerttracker.service.ConcertSearchService;
 import concerttracker.service.ConcertZipService;
+import concerttracker.service.ConcertHistoryService;
 
 /** Starts the Concert Tracker server and connects the three layers. */
 public class App {

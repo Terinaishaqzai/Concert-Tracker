@@ -1,6 +1,8 @@
 package concerttracker.controller;
 
 import com.sun.net.httpserver.HttpExchange;
+
+import concerttracker.model.ConcertHistory;
 import concerttracker.service.ConcertHistoryService;
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,16 +34,19 @@ public class ConcertHistoryController {
         
         /* Gets History */
         if(msg.equals("$READ$")){
-            List<String> names = service.getHistory();
-            String resp = "[" +
-                String.join(", ", names) +
-                "]";
+            List<ConcertHistory> concerts = service.getHistory();
+            String resp = "[";
+            for(ConcertHistory concert : concerts){
+                resp += "\"" + concert.getName() + "\", ";
+            }
+            resp += "]";
+            resp = resp.replace(", ]", "]");
             
             sendJson(exchange, 201, toJson(resp, false));
         }
-        /* Adds Entry by Id */
+        /* Adds Entry by id */
         else if(msg.length() > 0){
-            service.addEntry(Integer.parseInt(msg));
+            service.changeEntry(Integer.parseInt(msg));
             sendJson(exchange, 201, toJson("Entry Success", false));
         }
         /* Empty entry */

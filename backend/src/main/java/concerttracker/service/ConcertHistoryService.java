@@ -1,9 +1,11 @@
 package concerttracker.service;
 
 import concerttracker.model.Concert;
+import concerttracker.model.ConcertHistory;
 import concerttracker.persistence.HistoryRepository;
 import concerttracker.persistence.ConcertRepository;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -19,15 +21,27 @@ public class ConcertHistoryService {
         this.repoC = repoC;
     }
     
-    /* Adds an entry to history using the id */
-    public void addEntry(int id){
+    /* Adds or Updates an entry to history using the id */
+    public void changeEntry(int id){
         Concert result = repoC.findById(id).orElse(null);
         if (result != null)
-            repoH.addEntry(result.getName(), LocalDateTime.now().toString());
+            if(repoH.checkId(id)){
+                repoH.updateEntry(id, LocalDateTime.now().toString());
+            }
+            else{
+                repoH.addEntry(id, result.getName(), LocalDateTime.now().toString());
+            }
     }
     
-    /* Gets the names of all entries in history */
-    public List<String> getHistory(){
-        return repoH.findAll();
+    /* Gets the all entries in history, and sorts by date accessed */
+    public List<ConcertHistory> getHistory(){
+        List<ConcertHistory> concerts = repoH.findAll();
+        concerts.sort(new Comparator<ConcertHistory>() {
+            @Override
+            public int compare(ConcertHistory first, ConcertHistory second) {
+                return second.getDateAccessed().compareTo(first.getDateAccessed());
+            }
+        });
+        return concerts;
     }
 }

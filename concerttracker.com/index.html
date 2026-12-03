@@ -295,7 +295,7 @@ Quick View and cards display the same server results.
       const url = "/api/concerts/history";
 
       async function addHistEntry(id){
-        const reponse = await fetch(url, {
+        const response = await fetch(url, {
           method: "POST",
           body: id
         })
@@ -306,13 +306,13 @@ Quick View and cards display the same server results.
       }
 
       async function getHistory(){
-        const reponse = await fetch(url, {
+        const response = await fetch(url, {
           method: "POST",
           body: "$READ$"
         });
 
         if (response.ok){
-          let list = await response.json().msg;
+          let list = (await response.json()).msg;
           history.innerHTML = "";
           for (const name of list) {
             history.innerHTML += `
