@@ -483,10 +483,6 @@ Quick View and cards display the same server results.
             onCardClick(card.dataset.id);
           }
         }
-        // Any click adjusts history
-        if (card){
-          addHistEntry(card.dataset.id)
-        }
       });
 
       // Asks the server for the details of one concert
@@ -495,6 +491,8 @@ Quick View and cards display the same server results.
           .then(response => response.json())
           .then(details => details.error ? showError(details.error) : renderDetails(details))
           .catch(() => showError("Can't reach the server. Start it and open http://localhost:7070"));
+        // Also ajusts history
+        addHistEntry(id);
       }
 
       // Fills the details panel with the concert's information
