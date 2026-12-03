@@ -1,0 +1,42 @@
+@startuml recommend-sequence-normal
+' Sequence diagram: user opens Harry Styles (id 7) and sees similar Pop concerts
+title Recommend Artists - Normal Flow (viewing "Harry Styles")
+autonumber
+
+actor User
+participant "DetailsPanel\n(index.html)" as UI
+participant ConcertRecommendationController as Ctrl
+participant ConcertRecommendationService as Svc
+participant "ConcertRepository\n(SqliteConcertRepository)" as Repo
+database "concerts.db" as DB
+
+User -> UI : clicks the Harry Styles card
+UI -> UI : renderDetails(d)
+UI -> UI : loadRecommendations(7)
+UI -> Ctrl : GET /api/concerts/recommendations?id=7
+activate Ctrl
+Ctrl -> Ctrl : readId(exchange)
+Ctrl -> Svc : recommend(7)
+activate Svc
+Svc -> Repo : findById(7)
+Repo -> DB : SELECT ... WHERE id = 7
+DB --> Repo : row
+Repo --> Svc : Optional<Concert>
+Svc -> Repo : findAll()
+Repo -> DB : SELECT * FROM concerts
+DB --> Repo : rows
+Repo --> Svc : List<Concert>
+loop for each Concert c
+  Svc -> Svc : isSimilar(current, c)
+  Svc -> Svc : isUpcoming(c)
+  Svc -> Svc : withPriceLabel(c) [if both true]
+end
+Svc -> Svc : sort soonest first, keep at most 3
+Svc --> Ctrl : List<Concert> (2 Pop concerts)
+deactivate Svc
+Ctrl -> Ctrl : toJson(concerts)
+Ctrl --> UI : 200 OK (JSON)
+deactivate Ctrl
+UI -> UI : renderRecommendations(concerts)
+UI --> User : shows "You might also like"
+@enduml

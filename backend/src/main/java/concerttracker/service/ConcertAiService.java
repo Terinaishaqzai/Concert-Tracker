@@ -9,7 +9,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /** Business logic for the "Ask AI" button: builds the prompt from concert data and asks the AI. */
 public class ConcertAiService {
@@ -21,8 +20,6 @@ public class ConcertAiService {
         QUESTIONS.put("best-value", "Which of these concerts is the best value?");
         QUESTIONS.put("plan-ahead", "How soon is this concert and should I plan ahead?");
     }
-
-    private static final int MAX_RELATED = 3;
 
     private final ConcertRepository concerts;
     private final AiClient client;
@@ -54,16 +51,9 @@ public class ConcertAiService {
         return answer;
     }
 
-    /**
-     * Placeholder for the recommendations feature: other concerts in the same genre.
-     * Swap this for the recommendation service when that feature is merged.
-     */
+    /** Related concerts come from the Recommend Artists feature (same genre, upcoming, soonest first, max 3). */
     List<Concert> relatedTo(Concert concert) {
-        return concerts.findAll().stream()
-                .filter(c -> c.getId() != concert.getId())
-                .filter(c -> c.getGenre().equalsIgnoreCase(concert.getGenre()))
-                .limit(MAX_RELATED)
-                .collect(Collectors.toList());
+        return new ConcertRecommendationService(concerts).recommend(concert.getId());
     }
 
     /** Builds the text sent to the AI: instructions, the concert data, then the question. */
