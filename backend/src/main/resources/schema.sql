@@ -25,3 +25,11 @@ INSERT INTO concerts (name, genre, venue, city,zip_code, date, price_range, seat
     ('Drake Live',     'Hip-Hop', 'Capital One Arena',    'Washington, DC',   '20004',  '2026-12-05', '$120-450', 'Great',   'https://www.ticketmaster.com'),
     ('Fancy Concert',  'Classical','High Life Orchards',  'Hopsfield, VA',    '22180',  '2026-12-12', '$800',     'Great',   'https://www.stubhub.com'),
     ('Harry Styles',   'Pop',     'Jiffy Lube Live',      'Bristow, VA',      '20136',  '2027-01-16', '$95-300',  'Average', 'https://www.ticketmaster.com');
+
+-- Saved AI questions and answers (kept across restarts, so no DROP here)
+CREATE TABLE IF NOT EXISTS ai_history (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    concert_id INTEGER NOT NULL,
+    question   TEXT NOT NULL,
+    answer     TEXT NOT NULL
+);

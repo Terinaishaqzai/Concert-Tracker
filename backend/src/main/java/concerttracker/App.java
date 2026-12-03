@@ -14,22 +14,29 @@ import java.sql.Statement;
 
 import com.sun.net.httpserver.HttpServer;
 
+import concerttracker.controller.ConcertAiController;
 import concerttracker.controller.ConcertDetailsController;
 import concerttracker.controller.ConcertPriceSortController;
 import concerttracker.controller.ConcertSearchController;
 import concerttracker.controller.ConcertZipController;
 import concerttracker.controller.ConcertHistoryController;
 
+import concerttracker.persistence.AiHistoryRepository;
 import concerttracker.persistence.ConcertRepository;
+import concerttracker.persistence.SqliteAiHistoryRepository;
 import concerttracker.persistence.SqliteConcertRepository;
 import concerttracker.persistence.HistoryRepository;
 import concerttracker.persistence.SqliteHistoryRepository;
 
+import concerttracker.service.AiClient;
+import concerttracker.service.ConcertAiService;
 import concerttracker.service.ConcertDetailsService;
 import concerttracker.service.ConcertPriceSortService;
 import concerttracker.service.ConcertSearchService;
 import concerttracker.service.ConcertZipService;
 import concerttracker.service.ConcertHistoryService;
+import concerttracker.service.PatriotAiClient;
+import concerttracker.service.StubAiClient;
 
 /** Starts the Concert Tracker server and connects the three layers. */
 public class App {
@@ -59,6 +66,10 @@ public class App {
 
         ConcertHistoryService historyService = new ConcertHistoryService(repoH, repoC);
         ConcertHistoryController historyController = new ConcertHistoryController(historyService);
+        // Ask AI: uses Patriot AI when PATRIOT_AI_URL and PATRIOT_AI_KEY are set, otherwise a demo stub
+        AiHistoryRepository aiHistory = new SqliteAiHistoryRepository(DB_URL_CONCERT);
+        ConcertAiService aiService = new ConcertAiService(repo, createAiClient(), aiHistory);
+        ConcertAiController aiController = new ConcertAiController(aiService);
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
         server.createContext("/api/concerts/search", searchController::handleSearch);
@@ -66,9 +77,22 @@ public class App {
         server.createContext("/api/concerts/sort", sortController::handleSort);
         server.createContext("/api/concerts/zip",zipCont::handleZip);
         server.createContext("/api/concerts/history", historyController::handleHistory);
+        server.createContext("/api/concerts/ai", aiController::handleAsk);
         server.createContext("/", App::serveWebsiteFile);
         server.start();
         System.out.println("Concert Tracker running at http://localhost:" + PORT);
+    }
+
+    /** Picks the real Patriot AI client if its settings exist, otherwise the offline stub. */
+    private static AiClient createAiClient() {
+        String url = System.getenv("PATRIOT_AI_URL");
+        String key = System.getenv("PATRIOT_AI_KEY");
+        String model = System.getenv().getOrDefault("PATRIOT_AI_MODEL", "default");
+        if (url == null || url.isBlank() || key == null || key.isBlank()) {
+            System.out.println("PATRIOT_AI_URL / PATRIOT_AI_KEY not set: Ask AI uses the demo stub.");
+            return new StubAiClient();
+        }
+        return new PatriotAiClient(url, key, model);
     }
 
     /** Creates the concerts table and sample data by running schema.sql. */

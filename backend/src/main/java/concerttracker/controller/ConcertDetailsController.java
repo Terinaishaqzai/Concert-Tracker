@@ -60,6 +60,7 @@ public class ConcertDetailsController {
                 + "\"genre\":" + quote(c.getGenre()) + ","
                 + "\"venue\":" + quote(c.getVenue()) + ","
                 + "\"city\":" + quote(c.getCity()) + ","
+                + "\"zipCode\":" + quote(c.getZipCode()) + ","
                 + "\"date\":" + quote(c.getDate().toString()) + ","
                 + "\"seatRating\":" + quote(c.getSeatRating()) + ","
                 + "\"ticketUrl\":" + quote(c.getTicketUrl()) + ","

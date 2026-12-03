@@ -44,10 +44,12 @@ Quick View and cards display the same server results.
       <!-- Zipcode + Quick View toggle (teammate's form) -->
       <form class="zipform" id="zipForm">
         <label for="zipInput">Zipcode:</label>
-        <input type="text" id="zipInput" maxLength="5">
+        <input type="text" id="zipInput" maxLength="5" inputmode="numeric" aria-describedby="zipHelp">
         <input type="submit" value="Find Nearby">
         <input type = "button" value="Quick View" onclick="quickView()">
       </form>
+
+      <p id="zipHelp">Nearby matches the first 3 ZIP digits. Clear ZIP and click Find Nearby to show all areas.</p>
 
       <div class="zipform">
         <label for="priceSort">Sort by:</label>
@@ -276,17 +278,15 @@ Quick View and cards display the same server results.
       <div id="concertDetails" style="display:none;"></div>
     </main>
 
-    <!--********** Right Panel: Concert Assistant (UI only, Sprint 2) **********-->
+    <!--********** Right Panel: Concert Assistant **********-->
     <aside class="chat">
       <h3>Concert Assistant</h3>
-      <p class="hint">Try asking:</p>
+      <p class="hint">Click a concert, then press <b>Ask AI</b> in its details to ask:</p>
       <ul class="prompts">
-        <li>Concerts near me this weekend</li>
-        <li>Cheapest tickets under $50</li>
+        <li>Why would I like these concerts?</li>
+        <li>Which of these concerts is the best value?</li>
+        <li>How soon is this concert and should I plan ahead?</li>
       </ul>
-      <div class="bubble bot">Hi! I can help you find concerts. (Coming in Sprint 2)</div>
-      <div class="help">?</div>
-      <input type="text" placeholder="Assistant coming soon" disabled>
     </aside>
 
     <!-- History Code -->
@@ -348,6 +348,7 @@ Quick View and cards display the same server results.
 
       const searchInput = document.getElementById("searchInput");
       const priceSort = document.getElementById("priceSort");
+      const zipInput = document.getElementById("zipInput");
       let latestRequest = 0;
 
       priceSort.addEventListener("change", function () {
@@ -380,14 +381,15 @@ Quick View and cards display the same server results.
       async function onSearch(query) {
         const request = ++latestRequest;
         const order = priceSort.value;
-        let url = "/api/concerts/search?q=" + encodeURIComponent(query);
-        if (order !== "date") {
-          url = "/api/concerts/sort?order=" + order + "&q=" + encodeURIComponent(query);
-        }
+        const zip = zipInput.value.trim();
+        // Every request uses all three controls.
+        const url = "/api/concerts/sort?order=" + encodeURIComponent(order)
+          + "&q=" + encodeURIComponent(query) + "&zip=" + encodeURIComponent(zip);
         try {
           const response = await fetch(url);
           if (!response.ok) {
-            throw new Error("Request failed");
+            const data = await response.json();
+            throw new Error(data.error || "Can't load concerts. Please try again.");
           }
           const concerts = await response.json();
           if (request === latestRequest) {
@@ -396,7 +398,7 @@ Quick View and cards display the same server results.
         } catch (error) {
           if (request === latestRequest) {
             renderResults([]);
-            showMessage("Can't load concerts. Check the server and try again.");
+            showMessage(error.message || "Can't load concerts. Please try again.");
           }
         }
       }
@@ -448,27 +450,11 @@ Quick View and cards display the same server results.
             </li>`;
         }
       }
-      // ZIP search: the server checks the ZIP and picks the concerts (ConcertZipService).
-      document.getElementById("zipForm").addEventListener("submit", async function (event) {
+      // ZIP uses the same request as text search and sorting.
+      document.getElementById("zipForm").addEventListener("submit", function (event) {
         event.preventDefault();
-        const zip = document.getElementById("zipInput").value.trim();
-        if (zip === "") {
-          onSearch(searchInput.value);  // empty box = normal search
-          return;
-        }
-        try {
-          const response = await fetch("/api/concerts/zip?zip=" + encodeURIComponent(zip));
-          const data = await response.json();
-          if (response.ok) {
-            renderResults(data);
-          } else {
-            renderResults([]);
-            showMessage(data.error);
-          }
-        } catch (error) {
-          renderResults([]);
-          showMessage("Can't load concerts. Check the server and try again.");
-        }
+        clearTimeout(typingTimer);
+        onSearch(searchInput.value);
       });
       // Replace the static examples with database results when the page opens.
       onSearch("");
@@ -517,7 +503,8 @@ Quick View and cards display the same server results.
             <tr><th>Price</th><td>${d.priceLabel}</td></tr>
             <tr><th>Seat Rating</th><td>${d.seatRating}</td></tr>
           </table>
-          ${ended ? "" : `<a class="buy" href="${d.ticketUrl}" target="_blank">+ Buy Tickets</a>`}`;
+          ${ended ? "" : `<a class="buy" href="${d.ticketUrl}" target="_blank">+ Buy Tickets</a>`}
+          <button class="ask-ai" onclick="openAiPopup(${d.id})">Ask AI</button>`;
         detailsPanel.style.display = "block";
         detailsPanel.scrollIntoView({ behavior: "smooth" });
       }
@@ -533,6 +520,52 @@ Quick View and cards display the same server results.
       // Hides the details panel
       function closeDetails() {
         detailsPanel.style.display = "none";
+      }
+    </script>
+    <!-- Ask AI (UI layer only): three fixed questions; the server builds the prompt from the concert data. -->
+    <div id="aiPopup" class="ai-overlay" style="display:none">
+      <div class="ai-box">
+        <button class="close" onclick="closeAiPopup()">&times;</button>
+        <h2>Ask AI</h2>
+        <div class="ai-questions">
+          <button onclick="askAi('why-like', this)">Why would I like these concerts?</button>
+          <button onclick="askAi('best-value', this)">Which of these concerts is the best value?</button>
+          <button onclick="askAi('plan-ahead', this)">How soon is this concert and should I plan ahead?</button>
+        </div>
+        <p id="aiQuestion" class="ai-question"></p>
+        <p id="aiAnswer" class="ai-answer"></p>
+      </div>
+    </div>
+    <script>
+      let aiConcertId = null;
+
+      // Opens the pop-up for the concert whose details are showing
+      function openAiPopup(id) {
+        aiConcertId = id;
+        document.getElementById("aiQuestion").textContent = "";
+        document.getElementById("aiAnswer").textContent = "Pick a question above.";
+        document.getElementById("aiPopup").style.display = "flex";
+      }
+
+      function closeAiPopup() {
+        document.getElementById("aiPopup").style.display = "none";
+      }
+
+      // Sends one of the three question ids to the server and shows the question and answer as text
+      async function askAi(questionId, button) {
+        const question = document.getElementById("aiQuestion");
+        const answer = document.getElementById("aiAnswer");
+        question.textContent = button.textContent;
+        answer.textContent = "Thinking...";
+        try {
+          const response = await fetch(
+            "/api/concerts/ai?id=" + encodeURIComponent(aiConcertId) + "&q=" + encodeURIComponent(questionId),
+            { method: "POST" });
+          const result = await response.json();
+          answer.textContent = result.error ? result.error : result.answer;
+        } catch (e) {
+          answer.textContent = "Can't reach the server. Start it and open http://localhost:7070";
+        }
       }
     </script>
   </body>
