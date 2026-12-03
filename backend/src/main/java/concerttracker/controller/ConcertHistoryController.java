@@ -24,7 +24,7 @@ public class ConcertHistoryController {
     public void handleHistory(HttpExchange exchange) throws IOException {
         
         if (!exchange.getRequestMethod().equals("POST")) {
-            sendJson(exchange, 405, toJson("Use POST", true));
+            sendJson(exchange, 405, toJson("\"Use POST\"", true));
             return;
         }
         
@@ -47,11 +47,11 @@ public class ConcertHistoryController {
         /* Adds Entry by id */
         else if(msg.length() > 0){
             service.changeEntry(Integer.parseInt(msg));
-            sendJson(exchange, 201, toJson("Entry Success", false));
+            sendJson(exchange, 201, toJson("\"Entry Success\"", false));
         }
         /* Empty entry */
         else{
-            sendJson(exchange, 400, toJson("Empty Request", true));
+            sendJson(exchange, 400, toJson("\"Empty Request\"", true));
         }
     }
 
