@@ -1,0 +1,85 @@
+@startuml recommend-detailed-class
+' Detailed class diagram: Recommend Artists (solution level, three layers)
+title Recommend Artists - Detailed Class Diagram
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+allowmixing
+
+package "UI Layer" {
+  class DetailsPanel <<HTML/JS>> {
+    + loadRecommendations(id: int): void
+    + renderRecommendations(concerts: List<Concert>): void
+  }
+}
+
+package "Application Layer" {
+  class ConcertRecommendationController {
+    - service: ConcertRecommendationService
+    + ConcertRecommendationController(service: ConcertRecommendationService)
+    + handleRecommendations(exchange: HttpExchange): void
+    - readId(exchange: HttpExchange): Integer
+    - toJson(concerts: List<Concert>): String
+    - send(exchange: HttpExchange, status: int, json: String): void
+    - quote(text: String): String
+  }
+
+  class ConcertRecommendationService {
+    + MAX_RESULTS: int = 3 {static}
+    - repo: ConcertRepository
+    + ConcertRecommendationService(repo: ConcertRepository)
+    + recommend(concertId: int): List<Concert>
+    - isSimilar(current: Concert, c: Concert): boolean
+    - isUpcoming(c: Concert): boolean
+    - withPriceLabel(c: Concert): Concert
+  }
+
+  class ConcertNotFoundException <<exception>> {
+    + ConcertNotFoundException(id: int)
+  }
+
+  class Concert <<entity>> {
+    - id: int
+    - name: String
+    - genre: String
+    - venue: String
+    - city: String
+    - zipCode: String
+    - date: LocalDate
+    - priceRange: String
+    - seatRating: String
+    - ticketUrl: String
+    + getId(): int
+    + getName(): String
+    + getGenre(): String
+    + getVenue(): String
+    + getCity(): String
+    + getZipCode(): String
+    + getDate(): LocalDate
+    + getPriceRange(): String
+    + getSeatRating(): String
+    + getTicketUrl(): String
+  }
+}
+
+package "Persistence Layer" {
+  interface ConcertRepository {
+    + findAll(): List<Concert>
+    + findById(id: int): Optional<Concert>
+  }
+  class SqliteConcertRepository {
+    - dbUrl: String
+    + findAll(): List<Concert>
+    + findById(id: int): Optional<Concert>
+  }
+  database "concerts.db" as DB
+}
+
+DetailsPanel ..> ConcertRecommendationController : HTTP GET /api/concerts/recommendations?id=
+ConcertRecommendationController --> ConcertRecommendationService : uses
+ConcertRecommendationService --> ConcertRepository : depends on
+ConcertRecommendationService ..> Concert : returns
+ConcertRecommendationService ..> ConcertNotFoundException : throws
+ConcertRepository <|.. SqliteConcertRepository
+SqliteConcertRepository ..> Concert : creates
+SqliteConcertRepository ..> DB : JDBC
+@enduml

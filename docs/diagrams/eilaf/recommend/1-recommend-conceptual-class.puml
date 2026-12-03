@@ -1,0 +1,28 @@
+@startuml recommend-conceptual-class
+' Conceptual class diagram: Recommend Artists (problem level, no code details)
+title Recommend Artists - Conceptual Class Diagram
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class User {
+  zipcode
+}
+class Recommendation {
+  maxResults
+}
+class Concert {
+  name
+  date
+  priceRange
+  venue
+  city
+}
+class Genre {
+  name
+}
+
+User "1" -- "0..*" Recommendation : receives >
+Recommendation "1" -- "0..3" Concert : lists >
+Concert "0..*" -- "1" Genre : belongs to >
+@enduml
