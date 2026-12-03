@@ -438,3 +438,9 @@ body {
 .prompts li button:hover {
     text-decoration: underline;
 }
+/* Allow the page to scroll when there are many concerts or the details panel is open */
+body {
+    height: auto;
+    min-height: 100vh;
+    overflow: auto;
+}
