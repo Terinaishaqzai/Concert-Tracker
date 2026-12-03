@@ -24,8 +24,8 @@ Quick View and cards display the same server results.
       <div class="logo">
         <p>&#9835; Concert Tracker</p>
       </div>
-      <h3>Past Chats / Events</h3>
-      <ul class="pastlist">
+      <h3>Recently Viewed</h3>
+      <ul class="pastlist" id="history">
         <li><a href="#" data-search="drake">Drake tickets</a></li>
         <li><a href="#" data-search="harry styles">Harry Styles</a></li>
         <li><a href="#" data-search="jazz">Jazz concerts</a></li>
@@ -296,6 +296,50 @@ Quick View and cards display the same server results.
       <p id="panelNote" class="hint"></p>
     </aside>
 
+    <!-- History Code -->
+    <script>
+      const history = document.getElementById("history");
+      const url = "/api/concerts/history";
+
+      async function addHistEntry(id){
+        const response = await fetch(url, {
+          method: "POST",
+          body: id
+        })
+
+        if (response.ok){
+          getHistory();
+        }
+      }
+
+      async function getHistory(){
+        const response = await fetch(url, {
+          method: "POST",
+          body: "$READ$"
+        });
+
+        if (response.ok){
+          let list = (await response.json()).msg;
+          history.innerHTML = "";
+          for (const name of list) {
+            history.innerHTML += `
+              <li><a href="#" data-search="${name}">${name}</a></li>`;
+          }
+          // Clicking a name in the sidebar searches for it (From ConcertSearch)
+          document.querySelectorAll(".pastlist a").forEach(function (link) {
+            link.addEventListener("click", function (event) {
+              event.preventDefault();
+              searchInput.value = link.dataset.search;
+              onSearch(link.dataset.search);
+            });
+          });
+        }
+      }
+
+      // Fills the history on page load
+      getHistory();
+    </script>
+
     <!-- Teammate's Quick View toggle -->
     <script>
       function quickView() {
@@ -339,14 +383,7 @@ Quick View and cards display the same server results.
         typingTimer = setTimeout(() => onSearch(searchInput.value), 300);
       });
 
-      // Clicking a name in the sidebar searches for it
-      document.querySelectorAll(".pastlist a").forEach(function (link) {
-        link.addEventListener("click", function (event) {
-          event.preventDefault();
-          searchInput.value = link.dataset.search;
-          onSearch(link.dataset.search);
-        });
-      });
+      
 
       // The server does the searching and sorting. Ignore older responses.
       async function onSearch(query) {
@@ -445,6 +482,10 @@ Quick View and cards display the same server results.
           } else {
             onCardClick(card.dataset.id);
           }
+        }
+        // Any click adjusts history
+        if (card){
+          addHistEntry(card.dataset.id)
         }
       });
 

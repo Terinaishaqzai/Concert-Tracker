@@ -37,3 +37,10 @@ CREATE TABLE IF NOT EXISTS ai_history (
     question   TEXT NOT NULL,
     answer     TEXT NOT NULL
 );
+
+-- Saved history of recently looked up concerts
+CREATE TABLE IF NOT EXISTS history (
+    id              INTEGER PRIMARY KEY,
+    name            TEXT NOT NULL,
+    date_access     TEXT NOT NULL
+);

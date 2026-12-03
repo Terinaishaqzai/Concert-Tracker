@@ -20,10 +20,15 @@ import concerttracker.controller.ConcertRecommendationController;
 import concerttracker.controller.ConcertPriceSortController;
 import concerttracker.controller.ConcertSearchController;
 import concerttracker.controller.ConcertZipController;
+import concerttracker.controller.ConcertHistoryController;
+
 import concerttracker.persistence.AiHistoryRepository;
 import concerttracker.persistence.ConcertRepository;
+import concerttracker.persistence.HistoryRepository;
 import concerttracker.persistence.SqliteAiHistoryRepository;
 import concerttracker.persistence.SqliteConcertRepository;
+import concerttracker.persistence.SqliteHistoryRepository;
+
 import concerttracker.service.AiClient;
 import concerttracker.service.ConcertAiService;
 import concerttracker.service.ConcertDetailsService;
@@ -31,6 +36,7 @@ import concerttracker.service.ConcertRecommendationService;
 import concerttracker.service.ConcertPriceSortService;
 import concerttracker.service.ConcertSearchService;
 import concerttracker.service.ConcertZipService;
+import concerttracker.service.ConcertHistoryService;
 import concerttracker.service.PatriotAiClient;
 import concerttracker.service.StubAiClient;
 
@@ -41,27 +47,31 @@ public class App {
 
     /** Entry point: set up the database, wire the layers, and start the server. */
     public static void main(String[] args) throws Exception {
-        setUpDatabase();
+        setUpDatabase("/schema.sql", DB_URL);
 
         // Persistence -> Business logic -> Controller (dependencies point down)
-        ConcertRepository repo = new SqliteConcertRepository(DB_URL);
-        ConcertSearchService searchService = new ConcertSearchService(repo);
-        ConcertSearchController searchController = new ConcertSearchController(searchService);
-        ConcertDetailsService detailsService = new ConcertDetailsService(repo);
-        ConcertDetailsController detailsController = new ConcertDetailsController(detailsService);
-        ConcertRecommendationService recommendationService = new ConcertRecommendationService(repo);
-        ConcertRecommendationController recommendationController =
-                new ConcertRecommendationController(recommendationService);
+        ConcertRepository repoC = new SqliteConcertRepository(DB_URL);
+        HistoryRepository repoH = new SqliteHistoryRepository(DB_URL);
 
-        ConcertPriceSortService sortService = new ConcertPriceSortService(repo);
+        ConcertSearchService searchService = new ConcertSearchService(repoC);
+        ConcertSearchController searchController = new ConcertSearchController(searchService);
+        ConcertDetailsService detailsService = new ConcertDetailsService(repoC);
+        ConcertDetailsController detailsController = new ConcertDetailsController(detailsService);
+        ConcertRecommendationService recommendationService = new ConcertRecommendationService(repoC);
+        ConcertRecommendationController recommendationController = new ConcertRecommendationController(recommendationService);
+
+        ConcertPriceSortService sortService = new ConcertPriceSortService(repoC);
         ConcertPriceSortController sortController = new ConcertPriceSortController(searchService, sortService);
 
         ConcertZipService zipServ = new ConcertZipService(searchService);
         ConcertZipController zipCont = new ConcertZipController(zipServ);
 
+        ConcertHistoryService historyService = new ConcertHistoryService(repoH, repoC);
+        ConcertHistoryController historyController = new ConcertHistoryController(historyService);
+        
         // Ask AI: uses Patriot AI when PATRIOT_AI_URL and PATRIOT_AI_KEY are set, otherwise a demo stub
-        AiHistoryRepository aiHistory = new SqliteAiHistoryRepository(DB_URL);
-        ConcertAiService aiService = new ConcertAiService(repo, createAiClient(), aiHistory);
+        AiHistoryRepository repoAI = new SqliteAiHistoryRepository(DB_URL);
+        ConcertAiService aiService = new ConcertAiService(repoC, createAiClient(), repoAI);
         ConcertAiController aiController = new ConcertAiController(aiService);
 
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
@@ -70,6 +80,7 @@ public class App {
         server.createContext("/api/concerts/recommendations", recommendationController::handleRecommendations);
         server.createContext("/api/concerts/sort", sortController::handleSort);
         server.createContext("/api/concerts/zip",zipCont::handleZip);
+        server.createContext("/api/concerts/history", historyController::handleHistory);
         server.createContext("/api/concerts/ai", aiController::handleAsk);
         server.createContext("/", App::serveWebsiteFile);
         server.start();
@@ -89,9 +100,9 @@ public class App {
     }
 
     /** Creates the concerts table and sample data by running schema.sql. */
-    private static void setUpDatabase() throws IOException, SQLException {
-        try (InputStream in = App.class.getResourceAsStream("/schema.sql");
-             Connection conn = DriverManager.getConnection(DB_URL);
+    private static void setUpDatabase(String filename, String url) throws IOException, SQLException {
+        try (InputStream in = App.class.getResourceAsStream(filename);
+             Connection conn = DriverManager.getConnection(url);
              Statement stmt = conn.createStatement()) {
             String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             for (String command : sql.split(";")) {
