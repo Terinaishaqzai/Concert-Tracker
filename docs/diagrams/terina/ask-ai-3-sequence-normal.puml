@@ -1,0 +1,44 @@
+@startuml
+title Ask AI - Ask a Question About a Concert
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+hide circle
+
+actor User
+participant "index.html" as UI
+participant ConcertAiController as Ctrl
+participant ConcertAiService as Svc
+participant SqliteConcertRepository as Repo
+participant PatriotAiClient as Client
+participant "Patriot AI API" as API
+participant SqliteAiHistoryRepository as Hist
+database "concerts.db" as DB
+
+User -> UI : click "Ask AI" on a concert
+UI -> UI : openAiPopup(id)
+User -> UI : pick "Why would I like these concerts?"
+UI -> Ctrl : POST /api/concerts/ai?id=1&q=why-like
+Ctrl -> Svc : questionText("why-like")
+Svc --> Ctrl : question text
+Ctrl -> Svc : ask(1, "why-like")
+Svc -> Repo : findById(1)
+Repo -> DB : SELECT * FROM concerts WHERE id = ?
+DB --> Repo : row
+Repo --> Svc : Concert
+Svc -> Repo : findAll()
+Repo --> Svc : List<Concert>
+Svc -> Svc : relatedTo(concert)
+Svc -> Svc : buildPrompt(concert, related, question)
+Svc -> Client : ask(prompt)
+Client -> API : POST chat/completions (api-key header)
+API --> Client : 200 OK (JSON)
+Client -> Client : readAnswer(json)
+Client --> Svc : answer text
+Svc -> Hist : save(AiHistoryEntry)
+Hist -> DB : INSERT INTO ai_history
+Svc --> Ctrl : answer text
+Ctrl --> UI : 200 OK {question, answer}
+UI --> User : question and answer in pop-up
+@enduml

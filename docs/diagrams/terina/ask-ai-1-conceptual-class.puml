@@ -1,0 +1,29 @@
+@startuml
+title Ask AI - Conceptual Class Diagram
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+
+class User
+class Concert {
+  name
+  genre
+  date
+  price range
+  seat rating
+}
+class Question {
+  text
+}
+class Answer {
+  text
+}
+
+User "1" -- "0..*" Question : asks
+Question "0..*" -- "1" Concert : is about
+Question "1" -- "1" Answer : gets
+Concert "1" -- "0..3" Concert : related to\n(same genre)
+@enduml
