@@ -287,12 +287,13 @@ Quick View and cards display the same server results.
     <!--********** Right Panel: Concert Assistant **********-->
     <aside class="chat">
       <h3>Concert Assistant</h3>
-      <p class="hint">Click a concert, then press <b>Ask AI</b> in its details to ask:</p>
+      <p class="hint">Open a concert, then pick a question:</p>
       <ul class="prompts">
-        <li>Why would I like these concerts?</li>
-        <li>Which of these concerts is the best value?</li>
-        <li>How soon is this concert and should I plan ahead?</li>
+        <li><button onclick="askFromPanel('why-like', this)">Why would I like these concerts?</button></li>
+        <li><button onclick="askFromPanel('best-value', this)">Which of these concerts is the best value?</button></li>
+        <li><button onclick="askFromPanel('plan-ahead', this)">How soon is this concert and should I plan ahead?</button></li>
       </ul>
+      <p id="panelNote" class="hint"></p>
     </aside>
 
     <!-- Teammate's Quick View toggle -->
@@ -476,6 +477,7 @@ Quick View and cards display the same server results.
             <ul id="recommendationList"><li>Loading...</li></ul>
           </div>`;
         loadRecommendations(d.id);
+        aiConcertId = d.id;
         detailsPanel.style.display = "block";
         detailsPanel.scrollIntoView({ behavior: "smooth" });
       }
@@ -491,6 +493,7 @@ Quick View and cards display the same server results.
       // Hides the details panel
       function closeDetails() {
         detailsPanel.style.display = "none";
+        aiConcertId = null;
       }
     </script>
 
@@ -567,6 +570,18 @@ Quick View and cards display the same server results.
         } catch (e) {
           answer.textContent = "Can't reach the server. Start it and open http://localhost:7070";
         }
+      }
+
+      // Questions in the right panel: ask about the concert whose details are open
+      function askFromPanel(questionId, button) {
+        const note = document.getElementById("panelNote");
+        if (aiConcertId === null) {
+          note.textContent = "Open a concert first, then pick a question.";
+          return;
+        }
+        note.textContent = "";
+        openAiPopup(aiConcertId);
+        askAi(questionId, button);
       }
     </script>
   </body>
