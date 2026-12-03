@@ -57,9 +57,8 @@ public class App {
         ConcertSearchController searchController = new ConcertSearchController(searchService);
         ConcertDetailsService detailsService = new ConcertDetailsService(repoC);
         ConcertDetailsController detailsController = new ConcertDetailsController(detailsService);
-        ConcertRecommendationService recommendationService = new ConcertRecommendationService(repo);
-        ConcertRecommendationController recommendationController =
-                new ConcertRecommendationController(recommendationService);
+        ConcertRecommendationService recommendationService = new ConcertRecommendationService(repoC);
+        ConcertRecommendationController recommendationController = new ConcertRecommendationController(recommendationService);
 
         ConcertPriceSortService sortService = new ConcertPriceSortService(repoC);
         ConcertPriceSortController sortController = new ConcertPriceSortController(searchService, sortService);
